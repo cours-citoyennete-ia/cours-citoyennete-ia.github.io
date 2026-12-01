@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep learning – Réseaux de neurones | Citoyenneté IA</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --carte:#ffffff; --encre:#1d2433; --doux:#5b6475;
+    --accent:#2f5bd3; --accent-fonce:#1f3f99; --ok:#1e8a4c; --ok-bg:#e6f5ec;
+    --err:#b3261e; --err-bg:#fbe9e7; --ligne:#e3ded3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--encre);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.5}
+  .page{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+  header{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+  header img{width:64px;height:auto;flex:none;border-radius:4px}
+  .surtitre{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--doux);margin:0}
+  h1{font-size:1.45rem;margin:2px 0 4px;line-height:1.25}
+  .meta{font-size:.9rem;color:var(--doux);margin:0}
+  .barre{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;
+    background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+  .barre label{font-weight:600;margin-right:8px}
+  .barre input{font:inherit;padding:8px 10px;border:1px solid #c9c3b6;border-radius:8px;min-width:220px}
+  .progression{display:flex;align-items:center;gap:10px;font-weight:600}
+  .points{display:flex;gap:5px}
+  .point{width:14px;height:14px;border-radius:50%;background:#d9d4c8;border:2px solid #d9d4c8}
+  .point.ok{background:var(--ok);border-color:var(--ok)}
+  .point.err{background:var(--err);border-color:var(--err)}
+  .point.courant{border-color:var(--accent);background:#fff}
+  .video-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  #lecteur{position:absolute;inset:0;width:100%;height:100%}
+  .consigne{font-size:.92rem;color:var(--doux);margin:10px 2px 0}
+  /* Fenêtre de question */
+  .voile{position:fixed;inset:0;background:rgba(20,24,35,.62);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .voile.ouvert{display:flex}
+  .boite{background:var(--carte);border-radius:14px;max-width:640px;width:100%;padding:22px 22px 18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.3);max-height:92vh;overflow:auto}
+  .q-entete{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--doux);margin-bottom:6px}
+  .q-texte{font-size:1.15rem;font-weight:650;margin:0 0 14px}
+  .choix{display:grid;gap:8px}
+  .choix button{font:inherit;text-align:left;padding:11px 14px;border:2px solid var(--ligne);border-radius:10px;
+    background:#fbfaf7;cursor:pointer;color:var(--encre)}
+  .choix button:hover:not(:disabled){border-color:var(--accent)}
+  .choix button:disabled{cursor:default}
+  .choix button.bon{border-color:var(--ok);background:var(--ok-bg)}
+  .choix button.mauvais{border-color:var(--err);background:var(--err-bg)}
+  .lettre{display:inline-block;width:1.6em;font-weight:700;color:var(--doux)}
+  .retro{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;font-size:.97rem}
+  .retro.ok{display:block;background:var(--ok-bg);border-left:4px solid var(--ok)}
+  .retro.err{display:block;background:var(--err-bg);border-left:4px solid var(--err)}
+  .retro strong{display:block;margin-bottom:4px}
+  .actions{display:none;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+  .actions.visible{display:flex}
+  .btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+  .btn.principal{background:var(--accent);color:#fff}
+  .btn.principal:hover{background:var(--accent-fonce)}
+  .btn.secondaire{background:#eceae3;color:var(--encre)}
+  /* Résultat final */
+  #resultat{display:none;margin-top:22px;background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:20px}
+  #resultat h2{margin:0 0 6px;font-size:1.25rem}
+  #canvasResultat{width:100%;max-width:820px;height:auto;display:block;margin:14px auto;border:1px solid var(--ligne);border-radius:8px}
+  .etapes{background:#fff8e1;border:1px solid #f1dc9a;border-radius:10px;padding:12px 16px;font-size:.95rem}
+  .etapes ol{margin:6px 0 0;padding-left:20px}
+  .msg{font-size:.9rem;color:var(--ok);min-height:1.3em;margin-top:6px}
+  #btnVoirResultat{display:none;margin-top:12px}
+  footer{margin-top:28px;display:flex;gap:12px;align-items:center;font-size:.88rem;color:var(--doux);
+    border-top:1px solid var(--ligne);padding-top:14px}
+  footer img{width:42px;height:auto}
+  @media (max-width:560px){h1{font-size:1.15rem} header img{width:48px} .barre input{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img src="data:image/png;base64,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" alt="Symbole GIA : contenu généré par l'IA">
+    <div>
+      <p class="surtitre">Citoyenneté IA · Activité vidéo interactive</p>
+      <h1>ScienceÉtonnante27ApprentissageProfondRéseauxNeurones</h1>
+      <p class="meta">12 questions surgissent pendant la vidéo · Durée totale : <span id="duree">…</span> secondes</p>
+    </div>
+  </header>
+
+  <div class="barre">
+    <div class="progression"><span id="compteur">Question 0/12</span><div class="points" id="points"></div><span id="score">Score : 0/12</span></div>
+  </div>
+
+  <div class="video-wrap"><div id="lecteur"></div></div>
+  <p class="consigne">Lance la vidéo. Elle s'arrête d'elle-même à chaque question. Si tu avances la vidéo, la question manquée apparaîtra quand même.</p>
+  <button class="btn principal" id="btnVoirResultat">Voir mon résultat final</button>
+
+  <section id="resultat" aria-live="polite">
+    <h2>Ton résultat final</h2>
+    <canvas id="canvasResultat" width="1200" height="680"></canvas>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button class="btn principal" id="btnCopier">Copier l'image</button>
+      <button class="btn secondaire" id="btnTelecharger">Télécharger l'image</button>
+    </div>
+    <p class="msg" id="msgCopie"></p>
+    <div class="etapes">
+      <strong>Pour remettre ton travail à ton enseignant :</strong>
+      <ol>
+        <li>Clique sur <b>Copier l'image</b> (ou <b>Télécharger l'image</b>). Tu peux aussi faire une capture d'écran : <b>Windows + Maj + S</b> (PC) ou <b>Cmd + Maj + 4</b> (Mac).</li>
+        <li>Ouvre ton <b>OneNote</b> ou ton <b>portfolio</b>.</li>
+        <li>Colle l'image (<b>Ctrl + V</b> ou <b>Cmd + V</b>) dans la section demandée par ton enseignant.</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer>
+    <img src="data:image/png;base64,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" alt="Symbole GIA">
+    <span>Les questions et les rétroactions de cette activité ont été générées par l'intelligence artificielle (IA), puis intégrées par l'enseignant. Vidéo : Science Étonnante (YouTube).</span>
+  </footer>
+</div>
+
+<div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="qTexte">
+  <div class="boite">
+    <div class="q-entete"><span id="qNumero"></span><span id="qMoment"></span></div>
+    <p class="q-texte" id="qTexte"></p>
+    <div class="choix" id="qChoix"></div>
+    <div class="retro" id="qRetro"></div>
+    <div class="actions" id="qActions">
+      <button class="btn secondaire" id="btnRevoir">Revoir ce passage</button>
+      <button class="btn principal" id="btnContinuer">Continuer la vidéo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const VIDEO_ID = "5pFnomQLAJY"; // Identifiant YouTube (11 caractères)
+const ACTIVITE = {
+  titre: "ScienceÉtonnante27ApprentissageProfondRéseauxNeurones",
+  video_id: VIDEO_ID,
+  video_url: "https://www.youtube.com/watch?v=" + VIDEO_ID,
+  duree_totale_sec: null, // lue automatiquement auprès de YouTube au chargement
+  questions: [
+  {
+    "temps_sec": 49,
+    "question": "Selon la vidéo, comment se comporte un vrai neurone biologique lorsqu'il reçoit des signaux d'autres neurones?",
+    "choix": [
+      "Il envoie un signal dont la force varie continuellement selon les signaux reçus",
+      "Il réagit de façon presque binaire : soit il n'envoie rien, soit il décharge un signal électrique",
+      "Il additionne les signaux et les garde en mémoire pour les renvoyer plus tard",
+      "Il envoie toujours un signal électrique, peu importe ce qu'il reçoit"
+    ],
+    "bonne": 1,
+    "retroaction": "Un neurone biologique fonctionne de façon presque binaire : selon les signaux reçus, il n'envoie rien dans son axone ou il envoie un signal électrique (il « décharge ») [00:34].",
+    "retour_en_arriere_si_erreur_sec": 34
+  },
+  {
+    "temps_sec": 88,
+    "question": "Dans un neurone artificiel, quels sont les « boutons qu'on peut tourner »?",
+    "choix": [
+      "Les entrées x1, x2 et x3",
+      "Les entrées et la sortie Y",
+      "Les poids et le seuil",
+      "Le seuil et la sortie Y"
+    ],
+    "bonne": 2,
+    "retroaction": "Le neurone artificiel additionne les entrées multipliées par des poids; si la somme dépasse un seuil, il sort 1, sinon 0. Les entrées sont des données : les réglages ajustables sont les poids et le seuil [00:58] [01:15].",
+    "retour_en_arriere_si_erreur_sec": 58
+  },
+  {
+    "temps_sec": 142,
+    "question": "Comment s'appelle l'étape où l'on présente des exemples d'entrées-sorties au réseau et où l'on ajuste ses boutons jusqu'à ce qu'il fasse le bon lien?",
+    "choix": [
+      "La phase de prédiction",
+      "La phase d'apprentissage",
+      "La phase d'abstraction",
+      "La phase de décharge"
+    ],
+    "bonne": 1,
+    "retroaction": "Ajuster les boutons à partir d'une base d'exemples, c'est la phase d'apprentissage. Une fois le réseau entraîné, il prédit la sortie pour une nouvelle entrée : c'est la phase de prédiction [02:01] [02:12].",
+    "retour_en_arriere_si_erreur_sec": 121
+  },
+  {
+    "temps_sec": 189,
+    "question": "Pourquoi dit-on qu'un réseau de neurones est un modèle « boîte noire »?",
+    "choix": [
+      "Parce que ses données d'entraînement sont gardées secrètes",
+      "Parce qu'il reproduit fidèlement le fonctionnement du cerveau, qu'on comprend mal",
+      "Parce que la fonction obtenue est compliquée et difficile à interpréter, même quand elle donne la bonne réponse",
+      "Parce qu'il donne souvent de mauvaises réponses sans prévenir"
+    ],
+    "bonne": 2,
+    "retroaction": "Après l'entraînement, la fonction obtenue est mathématiquement compliquée : on sait qu'elle donne la bonne réponse, mais il est difficile d'expliquer comment. C'est le sens de « boîte noire » [02:21]. Le réseau s'inspire du cerveau sans en être un modèle [02:58].",
+    "retour_en_arriere_si_erreur_sec": 141
+  },
+  {
+    "temps_sec": 252,
+    "question": "Pourquoi se limite-t-on souvent, en pratique, à un réseau de seulement trois couches?",
+    "choix": [
+      "Parce qu'avec trop de neurones, il y a trop de boutons à régler et l'apprentissage devient presque impossible",
+      "Parce qu'un réseau à trois couches est toujours plus précis qu'un réseau plus grand",
+      "Parce qu'ajouter des neurones rend le réseau moins polyvalent",
+      "Parce que le cerveau humain fonctionne lui aussi avec trois couches de neurones"
+    ],
+    "bonne": 0,
+    "retroaction": "Plus il y a de neurones, plus il y a de poids et de seuils à ajuster, et plus il devient difficile de trouver les bons réglages. On se limite donc souvent à une couche d'entrée, une couche intermédiaire et une couche de sortie [03:33] [03:41].",
+    "retour_en_arriere_si_erreur_sec": 213
+  },
+  {
+    "temps_sec": 281,
+    "question": "Pourquoi donner une image brute (par exemple 400 × 400 pixels) à un réseau de neurones classique ne fonctionne-t-il pas?",
+    "choix": [
+      "Parce que les réseaux de neurones ne peuvent traiter que des données en noir et blanc",
+      "Parce que cela fait 160 000 nombres en entrée, donc un réseau trop compliqué à entraîner",
+      "Parce que 400 × 400 pixels, c'est trop peu d'information pour reconnaître un objet",
+      "Parce que les réseaux de neurones ne servent qu'à la détection de fraude"
+    ],
+    "bonne": 1,
+    "retroaction": "Une petite image de 400 × 400 représente déjà 160 000 pixels, donc 160 000 nombres à fournir au réseau. Il faudrait un réseau extrêmement complexe qu'on n'arrive pas à entraîner [04:20] [04:27].",
+    "retour_en_arriere_si_erreur_sec": 260
+  },
+  {
+    "temps_sec": 384,
+    "question": "Dans l'approche classique de reconnaissance d'images, qui fait « une bonne partie du travail d'intelligence »?",
+    "choix": [
+      "Le réseau de neurones, qui découvre seul les caractéristiques importantes",
+      "La base de données d'images utilisée pour l'entraînement",
+      "L'utilisateur qui vérifie les réponses du réseau",
+      "Le concepteur de l'algorithme intermédiaire, qui doit savoir quelles caractéristiques (roues, vitres, etc.) sont importantes"
+    ],
+    "bonne": 3,
+    "retroaction": "Dans l'approche classique, un algorithme intermédiaire extrait des caractéristiques (nombre de roues, vitres, couleur...). La qualité dépend de ce choix, qui exige un expert du domaine : c'est lui qui fait une grande part du travail d'intelligence [05:51] [06:13]. Découvrir seul les caractéristiques, c'est justement ce que promet le deep learning.",
+    "retour_en_arriere_si_erreur_sec": 351
+  },
+  {
+    "temps_sec": 467,
+    "question": "Quel événement de 2012 a fait exploser l'intérêt pour le deep learning?",
+    "choix": [
+      "Un algorithme de deep learning a largement battu tous les autres à une compétition de reconnaissance d'images",
+      "Yann LeCun a commencé à utiliser le deep learning pour la première fois",
+      "Facebook a embauché Yann LeCun pour diriger son laboratoire d'IA",
+      "Le premier neurone artificiel a été inventé"
+    ],
+    "bonne": 0,
+    "retroaction": "En 2012, lors d'une compétition annuelle de reconnaissance d'images, un algorithme de deep learning a largement battu tous les autres. Dès l'année suivante, presque tous les participants utilisaient le deep learning [07:17] [07:33]. LeCun avait commencé dans les années 90 [07:01], et l'embauche par Facebook est venue après ce succès [08:51].",
+    "retour_en_arriere_si_erreur_sec": 437
+  },
+  {
+    "temps_sec": 542,
+    "question": "Quel est le « petit miracle » du deep learning bien entraîné?",
+    "choix": [
+      "Il n'a besoin d'aucun exemple pour apprendre",
+      "Il découvre lui-même les caractéristiques essentielles de l'image, comme le concept de roue, sans qu'un humain les lui donne",
+      "Il utilise un algorithme intermédiaire plus rapide pour extraire les caractéristiques",
+      "Il explique clairement chacune de ses décisions"
+    ],
+    "bonne": 1,
+    "retroaction": "Le deep learning reçoit l'image brute. Une fois bien entraîné, ses couches supérieures contiennent les caractéristiques essentielles : l'algorithme les a découvertes seul, sans qu'un expert lui explique ce qu'est une roue [08:03] [08:19].",
+    "retour_en_arriere_si_erreur_sec": 483
+  },
+  {
+    "temps_sec": 573,
+    "question": "Selon la vidéo, quelle raison matérielle a aidé le deep learning à fonctionner soudainement?",
+    "choix": [
+      "Des processeurs traditionnels (CPU) devenus plus puissants que les cartes graphiques pour traiter les images",
+      "Les progrès des processeurs de carte graphique (GPU), plus puissants que les processeurs traditionnels pour les calculs liés à l'image",
+      "Des disques durs assez grands pour stocker toute la base ImageNet",
+      "Des connexions Internet plus rapides entre les ordinateurs"
+    ],
+    "bonne": 1,
+    "retroaction": "La raison matérielle nommée est la puissance de calcul, grâce aux progrès des processeurs de carte graphique (GPU). Ces puces sont plus puissantes que les processeurs traditionnels pour les calculs liés à l'image, ce qui aide à régler les millions de boutons d'un réseau profond [09:19] [09:26].",
+    "retour_en_arriere_si_erreur_sec": 559
+  },
+  {
+    "temps_sec": 625,
+    "question": "Selon la vidéo, quelle a été la vraie raison du succès du deep learning en reconnaissance d'images?",
+    "choix": [
+      "La puissance des processeurs de carte graphique (GPU)",
+      "Les progrès des algorithmes et de l'architecture des réseaux",
+      "La disponibilité de grandes quantités de données, comme la base ImageNet et ses millions d'images classées",
+      "L'embauche de spécialistes par Google, Amazon et Facebook"
+    ],
+    "bonne": 2,
+    "retroaction": "La vidéo nomme trois raisons : de meilleurs algorithmes, la puissance des GPU, et surtout la disponibilité des données. Avec des millions de boutons à régler, il faut des millions d'exemples, comme les plus de 15 millions d'images classées d'ImageNet [09:11] [09:34] [09:50].",
+    "retour_en_arriere_si_erreur_sec": 574
+  },
+  {
+    "temps_sec": 725,
+    "question": "Comment appelle-t-on les algorithmes qui utilisent un réseau « dans l'autre sens » pour produire des images nouvelles et uniques?",
+    "choix": [
+      "Des modèles de reconnaissance d'images",
+      "Des réseaux à trois couches",
+      "Des algorithmes intermédiaires",
+      "Des modèles génératifs"
+    ],
+    "bonne": 3,
+    "retroaction": "En simplifiant, on donne au réseau une série de nombres en entrée et il produit en sortie une image inventée de toutes pièces, qui a les caractéristiques demandées. Ces algorithmes s'appellent des modèles génératifs [11:45] [11:53].",
+    "retour_en_arriere_si_erreur_sec": 705
+  }
+]
+};
+
+const Q = ACTIVITE.questions, TOTAL = Q.length;
+const etat = { reponses: Array(TOTAL).fill(null), courante: -1, score: 0, fini: false };
+let lecteur, minuterie;
+
+function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+
+function majProgression(){
+  const faites = etat.reponses.filter(r=>r!==null).length;
+  document.getElementById("compteur").textContent = "Question " + faites + "/" + TOTAL;
+  document.getElementById("score").textContent = "Score : " + etat.score + "/" + TOTAL;
+  const pts = document.getElementById("points"); pts.innerHTML = "";
+  Q.forEach((_,i)=>{const d=document.createElement("span");d.className="point";
+    if(etat.reponses[i]===true)d.classList.add("ok");else if(etat.reponses[i]===false)d.classList.add("err");
+    else if(i===etat.courante)d.classList.add("courant");
+    d.title="Question "+(i+1);pts.appendChild(d);});
+  if(faites===TOTAL && !etat.fini) document.getElementById("btnVoirResultat").style.display="inline-block";
+}
+
+/* YouTube */
+const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.head.appendChild(tag);
+function onYouTubeIframeAPIReady(){
+  lecteur=new YT.Player("lecteur",{videoId:ACTIVITE.video_id,
+    playerVars:{rel:0,modestbranding:1,playsinline:1,hl:"fr",cc_lang_pref:"fr"},
+    events:{onError:()=>{document.querySelector(".consigne").innerHTML="<b>La vidéo ne peut pas être chargée.</b> Avise ton enseignant.";},onReady:()=>{
+        const d=Math.round(lecteur.getDuration()||0);
+        if(d>0){ACTIVITE.duree_totale_sec=d;document.getElementById("duree").textContent=d;}
+        minuterie=setInterval(surveiller,250);},
+      onStateChange:e=>{
+        if(e.data===YT.PlayerState.PLAYING && !ACTIVITE.duree_totale_sec){
+          const d=Math.round(lecteur.getDuration()||0); if(d>0){ACTIVITE.duree_totale_sec=d;document.getElementById("duree").textContent=d;}}
+        if(e.data===YT.PlayerState.ENDED){ if(!poserProchaine(true)) afficherResultat(); }
+      }}});
+}
+function surveiller(){
+  if(!lecteur||!lecteur.getCurrentTime||etat.courante!==-1)return;
+  if(lecteur.getPlayerState()!==YT.PlayerState.PLAYING)return;
+  poserProchaine(false);
+}
+function poserProchaine(force){
+  const t=lecteur.getCurrentTime();
+  const i=etat.reponses.findIndex(r=>r===null);
+  if(i===-1)return false;
+  if(force||t>=Q[i].temps_sec){lecteur.pauseVideo();ouvrirQuestion(i);return true;}
+  return false;
+}
+
+/* Fenêtre de question */
+function ouvrirQuestion(i){
+  etat.courante=i;majProgression();
+  const q=Q[i];
+  document.getElementById("qNumero").textContent="Question "+(i+1)+"/"+TOTAL;
+  document.getElementById("qMoment").textContent="Moment : "+mmss(q.temps_sec);
+  document.getElementById("qTexte").textContent=q.question;
+  const zone=document.getElementById("qChoix");zone.innerHTML="";
+  q.choix.forEach((c,k)=>{const b=document.createElement("button");
+    b.innerHTML='<span class="lettre">'+"ABCD"[k]+'</span>';b.appendChild(document.createTextNode(c));
+    b.onclick=()=>repondre(k);zone.appendChild(b);});
+  const r=document.getElementById("qRetro");r.className="retro";r.innerHTML="";
+  document.getElementById("qActions").classList.remove("visible");
+  document.getElementById("voile").classList.add("ouvert");
+  zone.querySelector("button").focus();
+}
+function repondre(k){
+  const i=etat.courante,q=Q[i],juste=(k===q.bonne);
+  etat.reponses[i]=juste; if(juste)etat.score++;
+  const btns=document.querySelectorAll("#qChoix button");
+  btns.forEach((b,n)=>{b.disabled=true;if(n===q.bonne)b.classList.add("bon");if(n===k&&!juste)b.classList.add("mauvais");});
+  const r=document.getElementById("qRetro");
+  r.className="retro "+(juste?"ok":"err");
+  r.innerHTML="<strong>"+(juste?"Bonne réponse.":"Bonne réponse : "+"ABCD"[q.bonne]+") "+escapeHtml(q.choix[q.bonne]))+"</strong>"+escapeHtml(q.retroaction);
+  const rev=document.getElementById("btnRevoir");
+  rev.style.display=juste?"none":"inline-block";
+  rev.textContent="Revoir ce passage ["+mmss(q.retour_en_arriere_si_erreur_sec)+"]";
+  document.getElementById("qActions").classList.add("visible");
+  majProgression();
+  document.getElementById("btnContinuer").focus();
+}
+function fermer(){document.getElementById("voile").classList.remove("ouvert");etat.courante=-1;majProgression();}
+document.getElementById("btnContinuer").onclick=()=>{
+  fermer();
+  if(etat.reponses.every(r=>r!==null)&&lecteur.getPlayerState()===YT.PlayerState.ENDED){afficherResultat();return;}
+  lecteur.playVideo();};
+document.getElementById("btnRevoir").onclick=()=>{
+  const q=Q[etat.courante];fermer();lecteur.seekTo(q.retour_en_arriere_si_erreur_sec,true);lecteur.playVideo();};
+document.getElementById("btnVoirResultat").onclick=()=>{if(lecteur)lecteur.pauseVideo();afficherResultat();};
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* Résultat final (image à remettre) */
+const imgGIA=new Image();imgGIA.src=document.querySelector("header img").src;
+function afficherResultat(){
+  if(etat.reponses.some(r=>r===null))return;
+  etat.fini=true;document.getElementById("btnVoirResultat").style.display="none";
+  const sec=document.getElementById("resultat");sec.style.display="block";
+  dessiner();sec.scrollIntoView({behavior:"smooth"});
+}
+function dessiner(){
+  const c=document.getElementById("canvasResultat"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
+  x.fillStyle="#2f5bd3";x.fillRect(0,0,W,14);
+  x.fillStyle="#1d2433";x.font="600 26px Segoe UI, Arial, sans-serif";x.textAlign="left";
+  x.fillText("Citoyenneté IA · Résultat de l'activité vidéo",48,70);
+  x.font="20px Segoe UI, Arial, sans-serif";x.fillStyle="#5b6475";
+  x.fillText(ACTIVITE.titre,48,104);
+  const date=new Date().toLocaleDateString("fr-CA",{year:"numeric",month:"long",day:"numeric"});
+  x.font="20px Segoe UI, Arial, sans-serif";x.fillStyle="#5b6475";x.fillText("Date : "+date,48,150);
+  // Pointage en gros
+  x.textAlign="center";x.fillStyle="#1d2433";
+  x.font="800 190px Segoe UI, Arial, sans-serif";x.fillText(etat.score+" / "+TOTAL,W/2,410);
+  const pct=Math.round(etat.score/TOTAL*100);
+  x.font="600 32px Segoe UI, Arial, sans-serif";x.fillStyle="#2f5bd3";x.fillText(pct+" %",W/2,480);
+  // Cheminement 1 à 9
+  const r=24,esp=78,dep=W/2-esp*(TOTAL-1)/2,y=540;
+  Q.forEach((_,i)=>{const ok=etat.reponses[i];
+    x.beginPath();x.arc(dep+i*esp,y,r,0,Math.PI*2);x.fillStyle=ok?"#1e8a4c":"#b3261e";x.fill();
+    x.fillStyle="#fff";x.font="700 22px Segoe UI, Arial, sans-serif";x.fillText(ok?"✓":"✗",dep+i*esp,y+8);
+    x.fillStyle="#5b6475";x.font="16px Segoe UI, Arial, sans-serif";x.fillText("Q"+(i+1),dep+i*esp,y+48);});
+  x.textAlign="left";x.fillStyle="#5b6475";x.font="16px Segoe UI, Arial, sans-serif";
+  x.fillText("Questions générées par l'IA · À coller dans ton OneNote ou ton portfolio",48,H-30);
+  if(imgGIA.complete)x.drawImage(imgGIA,W-48-81,30,81,100);
+}
+imgGIA.onload=()=>{if(etat.fini)dessiner();};
+document.getElementById("btnTelecharger").onclick=()=>{
+  const a=document.createElement("a");
+  a.download="resultat_deep_learning_reseaux_neurones.png";a.href=document.getElementById("canvasResultat").toDataURL("image/png");a.click();};
+document.getElementById("btnCopier").onclick=()=>{
+  const m=document.getElementById("msgCopie");
+  document.getElementById("canvasResultat").toBlob(async b=>{
+    try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);m.style.color="#1e8a4c";m.textContent="Image copiée. Colle-la dans OneNote ou ton portfolio (Ctrl + V).";}
+    catch(e){m.style.color="#b3261e";m.textContent="La copie n'a pas fonctionné dans ce navigateur. Utilise « Télécharger l'image » ou une capture d'écran.";}
+  });};
+majProgression();
+</script>
+</body>
+</html>
