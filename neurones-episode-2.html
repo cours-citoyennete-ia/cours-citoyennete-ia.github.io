@@ -176,7 +176,7 @@ const QUESTIONS = [
   },
   {
     chapitre: "Le problème de la boîte noire",
-    temps_sec: 256, // ramené automatiquement à (durée − 3 s) au besoin
+    temps_sec: 258, // après « le problème de la boîte noire »; si la vidéo finit avant, la question surgit à la fin
     question: "Qu'appelle-t-on le « problème de la boîte noire »?",
     choix: [
       "Les résultats d'un réseau de neurones peuvent être excellents, mais les représentations qui mènent à sa décision sont souvent incompréhensibles pour nous.",
@@ -229,9 +229,6 @@ function onReady(){
 
 function applyDuration(d){
   $("duree").textContent = d;
-  // Dernière question : au moins 3 s avant la fin
-  const last = QUESTIONS[QUESTIONS.length - 1];
-  if (last.temps_sec > d - 3) last.temps_sec = Math.max(0, d - 3);
 }
 
 function onStateChange(e){
